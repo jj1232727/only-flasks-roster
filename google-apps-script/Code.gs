@@ -1,7 +1,10 @@
+const SEASON_ID = 'midnight-season-3';
+const SEASON_SHEET = 'Midnight Season 3';
+const BREAKDOWN_CACHE_KEY = 'breakdown:' + SEASON_ID;
 const HEADERS = [
   'id', 'discord_name', 'discord_key', 'edit_hash', 'character_name',
   'choice_1', 'choice_2', 'choice_3', 'player_notes', 'status',
-  'assigned_rank', 'officer_notes', 'updated_at', 'extra_days',
+  'assigned_rank', 'officer_notes', 'updated_at', 'splits_interest',
   'leadership_areas', 'attendance_90', 'guild_goal', 'additional_comments'
 ];
 
@@ -18,19 +21,40 @@ function setup() {
   if (!properties.getProperty('EDIT_SALT')) {
     properties.setProperty('EDIT_SALT', Utilities.getUuid() + Utilities.getUuid());
   }
-  const sheet = getSheet_();
-  if (sheet.getLastRow() === 0) sheet.appendRow(HEADERS);
-  sheet.setFrozenRows(1);
+  startMidnightSeason3();
+}
+
+/** Run once on the existing Sheet before deploying this version. Safe to rerun. */
+function startMidnightSeason3() {
+  const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  if (!id) throw new Error('Run setup() before starting the season.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const spreadsheet = SpreadsheetApp.openById(id);
+    let sheet = spreadsheet.getSheetByName(SEASON_SHEET);
+    if (!sheet) sheet = spreadsheet.insertSheet(SEASON_SHEET);
+    if (sheet.getLastRow() === 0) sheet.appendRow(HEADERS);
+    ensureHeaders_(sheet);
+    sheet.setFrozenRows(1);
+    sheet.setTabColor('#8b5cf6');
+    sheet.getRange(1, 1, 1, HEADERS.length).setBackground('#211638').setFontColor('#ede9fe').setFontWeight('bold');
+    CacheService.getScriptCache().remove(BREAKDOWN_CACHE_KEY);
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function doGet() {
-  return json_({ ok: true, data: { service: 'Only Flasks roster API', version: '2026-07-27-roster-fills' } });
+  return json_({ ok: true, data: { service: 'Only Flasks roster API', version: 'midnight-season-3', season: SEASON_SHEET } });
 }
 
 function doPost(event) {
   try {
     const action = String(event.parameter.action || '');
     const payload = JSON.parse(event.parameter.payload || '{}');
+    if (payload.season_id !== SEASON_ID) throw new Error('This poll has moved to Midnight Season 3. Refresh the page before continuing.');
+    if (action === 'seasonInfo') { getSheet_(); return json_({ ok: true, data: { season: SEASON_SHEET } }); }
     if (action === 'submit') return json_({ ok: true, data: submit_(payload) });
     if (action === 'breakdown') return json_({ ok: true, data: breakdown_() });
     if (action === 'adminRoster') { requireAdmin_(payload); return json_({ ok: true, data: adminRoster_() }); }
@@ -49,6 +73,8 @@ function submit_(payload) {
   const choices = [payload.choice_1, payload.choice_2, payload.choice_3];
   choices.forEach(validateChoice_);
   if (new Set(choices.map(choice => choice.spec_name + '|' + choice.class_name)).size !== 3) throw new Error('Choices must be different.');
+  const splitsInterest = clean_(payload.splits_interest, 10);
+  if (!['Yes', 'Maybe', 'No'].includes(splitsInterest)) throw new Error('Choose Yes, Maybe, or No for splits interest.');
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -65,7 +91,7 @@ function submit_(payload) {
       JSON.stringify(choices[0]), JSON.stringify(choices[1]), JSON.stringify(choices[2]),
       clean_(payload.notes, 1000), existing ? (existing.status === 'unassigned' ? 'roster' : existing.status) : 'roster',
       existing ? (existing.assigned_rank || 1) : 1, existing ? existing.officer_notes : '', new Date().toISOString(),
-      JSON.stringify(cleanList_(payload.extra_days, 3, 60)),
+      splitsInterest,
       JSON.stringify(cleanList_(payload.leadership_areas, 8, 120)),
       payload.attendance_90 === true ? 'Yes' : 'No',
       clean_(payload.guild_goal, 40) || 'No preference',
@@ -73,7 +99,7 @@ function submit_(payload) {
     ];
     if (existing) sheet.getRange(index + 2, 1, 1, HEADERS.length).setValues([record]);
     else sheet.appendRow(record);
-    CacheService.getScriptCache().remove('breakdown');
+    CacheService.getScriptCache().remove(BREAKDOWN_CACHE_KEY);
     return { updated: Boolean(existing) };
   } finally {
     lock.releaseLock();
@@ -82,7 +108,7 @@ function submit_(payload) {
 
 function breakdown_() {
   const cache = CacheService.getScriptCache();
-  const cached = cache.get('breakdown');
+  const cached = cache.get(BREAKDOWN_CACHE_KEY);
   if (cached) return JSON.parse(cached);
   const counts = {};
   const assignments = {};
@@ -106,7 +132,7 @@ function breakdown_() {
     const parts = key.split('|');
     result.push({ class_name: parts[0], spec_name: parts[1], rank: 0, choice_count: assignments[key], assignment_status: parts[2] });
   });
-  cache.put('breakdown', JSON.stringify(result), 30);
+  cache.put(BREAKDOWN_CACHE_KEY, JSON.stringify(result), 30);
   return result;
 }
 
@@ -116,7 +142,8 @@ function adminRoster_() {
     choice_1: JSON.parse(row.choice_1), choice_2: JSON.parse(row.choice_2), choice_3: JSON.parse(row.choice_3),
     notes: row.player_notes || '', status: row.status === 'main' ? 'roster' : row.status === 'bench' ? 'fill' : (!row.status || row.status === 'unassigned' ? 'roster' : row.status),
     assigned_rank: row.assigned_rank === '' ? 1 : Number(row.assigned_rank),
-    officer_notes: row.officer_notes || '', updated_at: row.updated_at
+    officer_notes: row.officer_notes || '', updated_at: row.updated_at,
+    splits_interest: row.splits_interest || ''
   }));
 }
 
@@ -135,7 +162,7 @@ function saveAssignment_(payload) {
   sheet.getRange(index + 2, HEADERS.indexOf('status') + 1).setValue(status);
   sheet.getRange(index + 2, HEADERS.indexOf('assigned_rank') + 1).setValue(assignedRank === null ? '' : assignedRank);
   sheet.getRange(index + 2, HEADERS.indexOf('officer_notes') + 1).setValue(clean_(payload.officer_notes, 2000));
-  CacheService.getScriptCache().remove('breakdown');
+  CacheService.getScriptCache().remove(BREAKDOWN_CACHE_KEY);
 }
 
 function requireAdmin_(payload) {
@@ -147,9 +174,8 @@ function getSheet_() {
   const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
   if (!id) throw new Error('Run setup() before deploying.');
   const spreadsheet = SpreadsheetApp.openById(id);
-  let sheet = spreadsheet.getSheetByName('Roster');
-  if (!sheet) sheet = spreadsheet.insertSheet('Roster');
-  if (sheet.getLastRow() === 0) sheet.appendRow(HEADERS);
+  const sheet = spreadsheet.getSheetByName(SEASON_SHEET);
+  if (!sheet) throw new Error('Run startMidnightSeason3() in Apps Script to open the new season.');
   ensureHeaders_(sheet);
   return sheet;
 }
@@ -157,12 +183,9 @@ function getSheet_() {
 function ensureHeaders_(sheet) {
   const lastColumn = sheet.getLastColumn();
   const current = lastColumn ? sheet.getRange(1, 1, 1, lastColumn).getValues()[0] : [];
-  HEADERS.forEach(header => {
-    if (!current.includes(header)) {
-      sheet.getRange(1, current.length + 1).setValue(header);
-      current.push(header);
-    }
-  });
+  if (HEADERS.some((header, index) => current[index] !== header)) {
+    throw new Error('The Midnight Season 3 tab has unexpected columns. Restore its original headers before continuing.');
+  }
 }
 
 function values_(sheet) {
@@ -194,5 +217,5 @@ function cleanList_(value, maxItems, maxLength) {
 }
 
 function json_(value) {
-  return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify({ ...value, season_id: SEASON_ID })).setMimeType(ContentService.MimeType.JSON);
 }

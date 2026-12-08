@@ -1,20 +1,32 @@
 @import "tailwindcss";
 
-:root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #f5ead7; background: #07060b; }
+:root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #f1edff; background: #080612; }
+/* Shared Midnight accents for forms, summaries, and roster controls. */
+@theme {
+  --color-season-100: #ede9fe;
+  --color-season-200: #ddd6fe;
+  --color-season-300: #c4b5fd;
+  --color-season-400: #a78bfa;
+  --color-season-500: #8b5cf6;
+  --color-season-600: #a78bfa;
+  --color-season-700: #6d4eb4;
+  --color-season-950: #211638;
+}
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
   background:
-    radial-gradient(circle at 50% 0%, rgba(65, 153, 178, .08), transparent 42%),
-    linear-gradient(180deg, rgba(5, 5, 12, .7), rgba(7, 5, 10, .88)),
+    radial-gradient(ellipse at 20% 0%, rgba(139, 92, 246, .26), transparent 55%),
+    radial-gradient(ellipse at 90% 35%, rgba(34, 211, 238, .09), transparent 50%),
+    linear-gradient(180deg, rgba(8, 6, 18, .78), rgba(8, 6, 18, .94)),
     url("/midnight-alchemy-hall.png") center top / cover fixed no-repeat,
     #07060b;
 }
 button, select, input, textarea { font: inherit; }
-.gold-border { border: 1px solid rgba(214, 164, 77, .45); box-shadow: inset 0 0 0 1px rgba(255,255,255,.025), 0 12px 36px rgba(0,0,0,.28); }
+.season-border { border: 1px solid rgba(167, 139, 250, .4); box-shadow: inset 0 1px 0 rgba(196,181,253,.1), 0 12px 36px rgba(0,0,0,.28); }
 .panel {
-  background: linear-gradient(180deg, rgba(30, 24, 29, .94), rgba(14, 13, 19, .96));
+  background: linear-gradient(180deg, rgba(28, 20, 44, .95), rgba(13, 11, 25, .97));
   backdrop-filter: blur(8px);
 }
 .rune { letter-spacing: .18em; text-transform: uppercase; }
@@ -23,10 +35,10 @@ button, select, input, textarea { font: inherit; }
   aspect-ratio: 1;
   flex: 0 0 auto;
   overflow: hidden;
-  border: 1px solid rgba(230, 174, 75, .65);
+  border: 1px solid rgba(167, 139, 250, .65);
   border-radius: 999px;
   background: #111016;
-  box-shadow: 0 0 0 4px rgba(8, 7, 11, .9), 0 0 0 5px rgba(230, 174, 75, .18), 0 14px 35px rgba(0, 0, 0, .55);
+  box-shadow: 0 0 0 4px rgba(8, 7, 11, .9), 0 0 0 5px rgba(167, 139, 250, .2), 0 0 32px rgba(139, 92, 246, .2);
 }
 .logo-medallion-art {
   width: 100%;

@@ -1,6 +1,20 @@
-# Only Flasks roster poll
+# Only Flasks — Midnight Season 3 roster poll
 
 React + Tailwind on GitHub Pages, backed by one private Google Sheet through Google Apps Script. There is no Supabase account, database server, or Discord OAuth configuration.
+
+## Start Midnight Season 3 on the existing Sheet
+
+1. Replace the existing Apps Script source with [`google-apps-script/Code.gs`](google-apps-script/Code.gs).
+2. Run **`startMidnightSeason3()`** from the Apps Script editor. Keep the existing script properties (`SHEET_ID`, `ADMIN_SECRET`, and `EDIT_SALT`); do not rerun `setup()` for an existing installation.
+3. This creates a new **Midnight Season 3** tab with headers and no responses. The previous **Roster** tab stays untouched. Running the function again preserves any Season 3 responses already collected.
+4. Use **Deploy → Manage deployments → Edit → New version → Deploy**, keeping the same `/exec` URL.
+5. Publish the updated frontend with the existing GitHub Pages workflow.
+
+The new season uses its own browser identity and aggregate cache. The form verifies the backend season before submitting, so it cannot write new responses into the previous roster during rollout. Old browser tabs must refresh before using the new API. Until the backend is updated, the new frontend shows that the Season 3 poll is not open.
+
+The extra-day question is now **Are you interested in splits?** with **Yes / Maybe / No** choices. Responses are stored in `splits_interest` and included in the raid-leader filters, response snapshot, and player details. Class preferences, leadership, attendance, and guild goals remain available.
+
+Validation: run `npm test` for season isolation and response-storage checks, and `npm run build` for TypeScript and the production bundle.
 
 ## What is public and private
 
