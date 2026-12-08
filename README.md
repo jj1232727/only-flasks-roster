@@ -13,7 +13,7 @@ React + Tailwind on GitHub Pages, backed by one private Google Sheet through Goo
 
 The new season uses its own browser identity and local breakdown cache. The archive/reset must be completed before opening the new poll: publishing the website alone does not clear the Sheet, and a live backend can still return previous-season data until the reset is done. For a local preview before rollover, build with `VITE_APPS_SCRIPT_URL` empty so saving and live data remain disabled.
 
-The extra-day question is now **Are you interested in splits?** with **Yes / Maybe / No** choices. For compatibility with the unchanged script, answers are stored in the existing `extra_days` column (for example `["Splits: Yes"]`) and as a `Splits: Yes` line in `player_notes`. Officer filters, the response snapshot, and player details read that notes line. Class preferences, leadership, attendance, and guild goals remain available.
+The extra-day question is now **Are you interested in splits?** with **Yes / Maybe / No** choices. For compatibility with the unchanged script, answers are stored in the existing `extra_days` column (for example `["Splits: Yes"]`) and as a `Splits: Yes` line in `player_notes`. Officer filters, the response snapshot, and player details read that notes line. Class preferences, attendance, and guild goals remain available. The regional guild goal is T250 US; leadership interest is no longer collected or shown in officer summaries.
 
 Validation: run `npm test` for compatibility with the existing Apps Script, archive/reset behavior using an in-memory Sheet, and browser-cache isolation; run `npm run build` for TypeScript and the production bundle.
 

@@ -50,7 +50,6 @@ export const rosterApi = {
     discord_name: string
     identity_token: string
     splits_interest: SplitsInterest
-    leadership_areas: string[]
     attendance_90: boolean
     guild_goal: string
     additional_comments: string
