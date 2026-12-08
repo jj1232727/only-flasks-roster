@@ -1,4 +1,5 @@
 import type { Submission } from './gameData'
+import type { SplitsInterest } from './season'
 
 const API_URL = import.meta.env.VITE_APPS_SCRIPT_URL as string | undefined
 export const apiConfigured = Boolean(API_URL)
@@ -37,6 +38,7 @@ export type PublicRow = {
 export type AdminPlayer = Submission & {
   id: string
   discord_name: string
+  splits_interest?: SplitsInterest
   status: 'unassigned' | 'roster' | 'fill'
   assigned_rank: number | null
   officer_notes: string
@@ -44,15 +46,19 @@ export type AdminPlayer = Submission & {
 }
 
 export const rosterApi = {
-  submit: (submission: Submission & {
+  submit: ({ splits_interest, ...submission }: Submission & {
     discord_name: string
     identity_token: string
-    extra_days: string[]
+    splits_interest: SplitsInterest
     leadership_areas: string[]
     attendance_90: boolean
     guild_goal: string
     additional_comments: string
-  }) => request<{ updated: boolean }>('submit', submission),
+  }) => request<{ updated: boolean }>('submit', {
+    ...submission,
+    // Keep the deployed script's schema. The officer API returns the Splits line in notes.
+    extra_days: [`Splits: ${splits_interest}`],
+  }),
   breakdown: async () => {
     const rows = await request<PublicRow[]>('breakdown')
     if (!Array.isArray(rows)) throw new Error('The roster service returned invalid breakdown data.')
