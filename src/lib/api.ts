@@ -1,23 +1,14 @@
 import type { Submission } from './gameData'
-import { SEASON_ID, type SplitsInterest } from './season'
+import type { SplitsInterest } from './season'
 
 const API_URL = import.meta.env.VITE_APPS_SCRIPT_URL as string | undefined
 export const apiConfigured = Boolean(API_URL)
-let seasonReady: Promise<unknown> | undefined
 
 async function request<T>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
   if (!API_URL) throw new Error('The Google Apps Script URL has not been configured.')
-  // Check before any writes: the previous API ignores unknown payload fields.
-  if (action !== 'seasonInfo') {
-    seasonReady ??= request('seasonInfo').catch(error => {
-      seasonReady = undefined
-      throw error
-    })
-    await seasonReady
-  }
   const url = new URL(API_URL)
   url.searchParams.set('_request', `${Date.now()}-${crypto.randomUUID()}`)
-  const body = new URLSearchParams({ action, payload: JSON.stringify({ ...payload, season_id: SEASON_ID }) })
+  const body = new URLSearchParams({ action, payload: JSON.stringify(payload) })
   const controller = new AbortController()
   const timeout = window.setTimeout(() => controller.abort(), 20_000)
   let response: Response
@@ -33,7 +24,6 @@ async function request<T>(action: string, payload: Record<string, unknown> = {})
   const contentType = response.headers.get('content-type') || ''
   if (!contentType.includes('application/json')) throw new Error('The roster service returned an invalid response.')
   const result = await response.json()
-  if (result.season_id !== SEASON_ID) throw new Error('This poll has not opened for Midnight Season 3 yet. Please try again later.')
   if (!result.ok) throw new Error(result.error || 'The request failed.')
   return result.data as T
 }
@@ -48,7 +38,7 @@ export type PublicRow = {
 export type AdminPlayer = Submission & {
   id: string
   discord_name: string
-  splits_interest: SplitsInterest
+  splits_interest?: SplitsInterest
   status: 'unassigned' | 'roster' | 'fill'
   assigned_rank: number | null
   officer_notes: string
@@ -56,7 +46,7 @@ export type AdminPlayer = Submission & {
 }
 
 export const rosterApi = {
-  submit: (submission: Submission & {
+  submit: ({ splits_interest, ...submission }: Submission & {
     discord_name: string
     identity_token: string
     splits_interest: SplitsInterest
@@ -64,7 +54,11 @@ export const rosterApi = {
     attendance_90: boolean
     guild_goal: string
     additional_comments: string
-  }) => request<{ updated: boolean }>('submit', submission),
+  }) => request<{ updated: boolean }>('submit', {
+    ...submission,
+    // Keep the deployed script's schema. The officer API returns the Splits line in notes.
+    extra_days: [`Splits: ${splits_interest}`],
+  }),
   breakdown: async () => {
     const rows = await request<PublicRow[]>('breakdown')
     if (!Array.isArray(rows)) throw new Error('The roster service returned invalid breakdown data.')

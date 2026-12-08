@@ -4,17 +4,18 @@ React + Tailwind on GitHub Pages, backed by one private Google Sheet through Goo
 
 ## Start Midnight Season 3 on the existing Sheet
 
-1. Replace the existing Apps Script source with [`google-apps-script/Code.gs`](google-apps-script/Code.gs).
-2. Run **`startMidnightSeason3()`** from the Apps Script editor. Keep the existing script properties (`SHEET_ID`, `ADMIN_SECRET`, and `EDIT_SALT`); do not rerun `setup()` for an existing installation.
-3. This creates a new **Midnight Season 3** tab with headers and no responses. The previous **Roster** tab stays untouched. Running the function again preserves any Season 3 responses already collected.
-4. Use **Deploy → Manage deployments → Edit → New version → Deploy**, keeping the same `/exec` URL.
-5. Publish the updated frontend with the existing GitHub Pages workflow.
+**No Apps Script edits or redeployment are needed.** Keep the existing spreadsheet, `Roster` tab, column headers, and `/exec` URL.
 
-The new season uses its own browser identity and aggregate cache. The form verifies the backend season before submitting, so it cannot write new responses into the previous roster during rollout. Old browser tabs must refresh before using the new API. Until the backend is updated, the new frontend shows that the Season 3 poll is not open.
+1. Arrange a short pause in submissions for the rollover. The unchanged script cannot distinguish old and new season forms; players should close old browser tabs and refresh before submitting again.
+2. Duplicate the entire **Roster** tab and give the copy a unique archive name, for example **Archive - Before Midnight S3 - 2026-12-08**. Keep it in the same private spreadsheet. Verify that all response rows and columns, including officer notes, are present in the archive before clearing anything.
+3. In the original **Roster** tab, clear only the response contents below row 1. Keep row 1, its exact header order, and the tab name **Roster**. Do not rename columns or clear the archive. This is a one-time rollover: do not repeat it after Season 3 responses begin.
+4. Allow the existing 30-second aggregate cache to expire, then refresh the breakdown and verify zero responses. Publish the updated frontend through the existing GitHub Pages workflow and resume submissions once the new version is live.
 
-The extra-day question is now **Are you interested in splits?** with **Yes / Maybe / No** choices. Responses are stored in `splits_interest` and included in the raid-leader filters, response snapshot, and player details. Class preferences, leadership, attendance, and guild goals remain available.
+The new season uses its own browser identity and local breakdown cache. The archive/reset must be completed before opening the new poll: publishing the website alone does not clear the Sheet, and a live backend can still return previous-season data until the reset is done. For a local preview before rollover, build with `VITE_APPS_SCRIPT_URL` empty so saving and live data remain disabled.
 
-Validation: run `npm test` for season isolation and response-storage checks, and `npm run build` for TypeScript and the production bundle.
+The extra-day question is now **Are you interested in splits?** with **Yes / Maybe / No** choices. For compatibility with the unchanged script, answers are stored in the existing `extra_days` column (for example `["Splits: Yes"]`) and as a `Splits: Yes` line in `player_notes`. Officer filters, the response snapshot, and player details read that notes line. Class preferences, leadership, attendance, and guild goals remain available.
+
+Validation: run `npm test` for compatibility with the existing Apps Script, archive/reset behavior using an in-memory Sheet, and browser-cache isolation; run `npm run build` for TypeScript and the production bundle.
 
 ## What is public and private
 
